@@ -10,8 +10,10 @@ import {
   Settings2,
   Store,
   Utensils,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { AdminCustomers } from "@/components/admin-customers";
 import { dayNames, formatIDR } from "@/lib/format";
 import type { Category, Product } from "@/lib/data/menu";
 import type { Discount, DiscountScope, DiscountType } from "@/lib/data/discounts";
@@ -21,7 +23,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useProducts, useAllCategories } from "@/lib/use-products";
 import { useLocale, useT } from "@/lib/use-t";
 
-type AdminTab = "general" | "menu" | "categories" | "discounts";
+type AdminTab = "general" | "menu" | "categories" | "customers" | "discounts";
 
 const categorySlug = (value: string) =>
   value
@@ -44,6 +46,7 @@ export function AdminPanel() {
     { id: "general", label: t("admin.tabGeneral"), icon: Settings2 },
     { id: "menu", label: t("admin.tabMenu"), icon: Utensils },
     { id: "categories", label: t("admin.tabCategories"), icon: Boxes },
+    { id: "customers", label: t("admin.tabCustomers"), icon: Users },
     { id: "discounts", label: t("admin.tabDiscounts"), icon: BadgePercent },
   ];
 
@@ -133,6 +136,7 @@ export function AdminPanel() {
           {tab === "general" && <GeneralSettings onNotice={setNotice} />}
           {tab === "menu" && <MenuManager onNotice={setNotice} />}
           {tab === "categories" && <CategoryManager onNotice={setNotice} />}
+          {tab === "customers" && <AdminCustomers />}
           {tab === "discounts" && <DiscountManager onNotice={setNotice} />}
         </div>
       </div>

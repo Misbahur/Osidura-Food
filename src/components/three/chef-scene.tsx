@@ -507,7 +507,7 @@ export default function ChefScene({ dark, wave }: { dark: boolean; wave: number 
     <Canvas
       shadows="percentage"
       dpr={[1, 1.75]}
-      camera={{ position: [0, 1.55, 3.3], fov: 36 }}
+      camera={{ position: [0, 1.55, 3.5], fov: 36 }}
       gl={{ antialias: true, alpha: true }}
       onCreated={({ camera }) => camera.lookAt(0, 1.42, 0.1)}
     >

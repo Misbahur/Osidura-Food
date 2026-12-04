@@ -31,6 +31,19 @@ type DiscountRow = {
   active: boolean;
   created_at: string;
 };
+type ProductLikeRow = {
+  product_id: string;
+  user_id: string;
+  created_at: string;
+};
+type CustomerProfileRow = {
+  user_id: string;
+  full_name: string;
+  phone: string;
+  contact_email: string | null;
+  created_at: string;
+  updated_at: string;
+};
 type SiteSettingsRow = {
   id: number;
   name: string;
@@ -51,6 +64,16 @@ export type Database = {
         Row: { user_id: string; email: string; created_at: string };
         Insert: { user_id: string; email: string; created_at?: string };
         Update: { user_id?: string; email?: string; created_at?: string };
+        Relationships: [];
+      };
+      customer_profiles: {
+        Row: CustomerProfileRow;
+        Insert: Pick<CustomerProfileRow, "user_id" | "full_name" | "phone"> & {
+          contact_email?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<CustomerProfileRow, "user_id" | "created_at">>;
         Relationships: [];
       };
       categories: {
@@ -76,6 +99,14 @@ export type Database = {
         Update: Partial<Omit<DiscountRow, "id" | "created_at">>;
         Relationships: [];
       };
+      product_likes: {
+        Row: ProductLikeRow;
+        Insert: Pick<ProductLikeRow, "product_id" | "user_id"> & {
+          created_at?: string;
+        };
+        Update: Partial<ProductLikeRow>;
+        Relationships: [];
+      };
       site_settings: {
         Row: SiteSettingsRow;
         Insert: Omit<SiteSettingsRow, "updated_at"> & { updated_at?: string };
@@ -86,6 +117,10 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       is_admin: { Args: never; Returns: boolean };
+      get_product_like_counts: {
+        Args: never;
+        Returns: { product_id: string; like_count: number }[];
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

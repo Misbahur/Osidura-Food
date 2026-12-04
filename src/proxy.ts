@@ -27,10 +27,26 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data: authData, error } = await supabase.auth.getClaims();
+  const appMetadata = authData?.claims.app_metadata;
+  const mustChangePassword =
+    !error &&
+    typeof appMetadata === "object" &&
+    appMetadata !== null &&
+    "password_reset_required" in appMetadata &&
+    appMetadata.password_reset_required === true;
+
+  if (
+    mustChangePassword &&
+    request.nextUrl.pathname !== "/account" &&
+    request.nextUrl.pathname !== "/api/account/change-password"
+  ) {
+    return NextResponse.redirect(new URL("/account", request.url));
+  }
+
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)"],
 };

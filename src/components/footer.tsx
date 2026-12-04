@@ -17,7 +17,7 @@ export function Footer() {
   const waLink = `https://wa.me/${whatsapp}`;
 
   return (
-    <footer className="mt-20 border-t border-border bg-surface-muted/60">
+    <footer id="about" className="mt-20 border-t border-border bg-surface-muted/60">
       <div className="container-page grid gap-10 py-12 md:grid-cols-4">
         <div className="md:col-span-2">
           <div className="flex items-center">

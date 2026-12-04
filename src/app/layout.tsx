@@ -6,6 +6,7 @@ import { Footer } from "@/components/footer";
 import { CartDrawer } from "@/components/cart-drawer";
 import { ThemeSync } from "@/components/theme-sync";
 import { StorefrontDataSync } from "@/components/storefront-data-sync";
+import { FavoriteDataSync } from "@/components/favorite-data-sync";
 import { outlet } from "@/lib/data/menu";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <ThemeSync />
         <StorefrontDataSync />
+        <FavoriteDataSync />
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />

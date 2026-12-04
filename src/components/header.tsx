@@ -15,6 +15,7 @@ import { useUi } from "@/lib/store/ui";
 const links = [
   { href: "/", key: "nav.home" },
   { href: "/menu", key: "nav.menu" },
+  { href: "/account", key: "nav.account" },
   { href: "/#about", key: "nav.about" },
 ] as const;
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, Check, Minus, Plus, ShoppingBag, Star } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { FavoriteButton } from "@/components/favorite-button";
 import { formatIDR } from "@/lib/format";
 import { discountPercent, hasPromo, type Product } from "@/lib/data/menu";
 import { ProductCard } from "@/components/product-card";
@@ -68,6 +69,9 @@ export function ProductDetail({ product, related }: Props) {
               {t("product.soldOut")}
             </span>
           )}
+          <div className="absolute right-3 top-3">
+            <FavoriteButton productId={product.id} />
+          </div>
         </div>
 
         <div className="flex flex-col">

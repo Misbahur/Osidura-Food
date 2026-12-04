@@ -1,15 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, MessageCircle, Sparkles, Star } from "lucide-react";
-import { outlet } from "@/lib/data/menu";
+import { Cloud, RefreshCw } from "lucide-react";
 import { usePrefs } from "@/lib/store/prefs";
-import { useSettings } from "@/lib/store/settings";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useHydrated } from "@/lib/use-hydrated";
-import { useT, useLocalized } from "@/lib/use-t";
+import { useT } from "@/lib/use-t";
 import type { DictKey } from "@/lib/i18n";
+import type { Session } from "@supabase/supabase-js";
 
 const ChefScene = dynamic(() => import("@/components/three/chef-scene"), {
   ssr: false,
@@ -32,12 +31,9 @@ const greetingKeys: DictKey[] = [
 export function Hero() {
   const t = useT();
   const theme = usePrefs((s) => s.theme);
-  const whatsapp = useSettings((s) => s.whatsapp);
-  const city = useSettings((s) => s.city);
-  const tagline = useSettings((s) => s.tagline);
-  const localized = useLocalized();
   const [index, setIndex] = useState(0);
   const [wave, setWave] = useState(0);
+  const [customerName, setCustomerName] = useState<string | null>(null);
   const mounted = useHydrated();
 
   useEffect(() => {
@@ -48,90 +44,72 @@ export function Hero() {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    const updateGreeting = (session: Session | null) => {
+      const value = session?.user.is_anonymous
+        ? null
+        : session?.user.user_metadata.full_name;
+      setCustomerName(typeof value === "string" && value.trim() ? value.trim() : null);
+    };
+
+    let active = true;
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.error("Could not load customer name for the greeting.", error);
+        return;
+      }
+      updateGreeting(data.session);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) updateGreeting(session);
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
   const nextGreeting = () => {
     setIndex((i) => (i + 1) % greetingKeys.length);
     setWave((w) => w + 1);
   };
 
   return (
-    <section className="relative overflow-hidden border-b border-border">
-      <div className="container-page grid items-center gap-8 py-10 lg:grid-cols-2 lg:gap-12 lg:py-16">
-        <div className="animate-float-in order-2 lg:order-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted">
-            <Sparkles className="size-3.5 text-brand" />
-            {t("hero.badge")}
-          </span>
+    <section className="overflow-hidden border-b border-border">
+      <div className="relative h-[52svh] min-h-[360px] max-h-[720px] w-full overflow-hidden bg-surface-muted sm:h-[62svh] sm:min-h-[480px]">
+        {mounted && <ChefScene dark={theme === "dark"} wave={wave} />}
 
-          <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            {t("hero.title")}
-          </h1>
-
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-muted">
-            {localized(tagline)}
-          </p>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link
-              href="/menu"
-              className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-strong"
-            >
-              {t("hero.cta")}
-              <ArrowRight className="size-4" />
-            </Link>
-            <a
-              href={`https://wa.me/${whatsapp}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-semibold transition-colors hover:bg-surface-muted"
-            >
-              <MessageCircle className="size-4 text-brand" />
-              WhatsApp
-            </a>
-          </div>
-
-          <div className="mt-7 flex items-center gap-5 text-sm">
-            <div className="flex items-center gap-1.5">
-              <Star className="size-4 fill-accent text-accent" />
-              <span className="font-semibold">{outlet.rating}</span>
-              <span className="text-muted">
-                {t("hero.rating")} · {outlet.ratingCount} {t("hero.reviews")}
-              </span>
-            </div>
-            <span className="h-4 w-px bg-border" />
-            <span className="text-muted">{city}</span>
-          </div>
-        </div>
-
-        <div className="order-1 lg:order-2">
-          <div className="relative aspect-4/3 w-full overflow-hidden rounded-2xl border border-border bg-surface-muted shadow-xl shadow-black/5 sm:aspect-16/11">
-            {mounted && <ChefScene dark={theme === "dark"} wave={wave} />}
-
-            <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-center sm:inset-x-5 sm:top-5">
-              <div
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center px-3 sm:top-3">
+          <div className="relative">
+            <span className="pointer-events-none absolute -top-1 left-8 z-0 size-5 rounded-full border border-border bg-surface/95" />
+            <span className="pointer-events-none absolute -top-2 left-12 z-0 size-7 rounded-full border border-border bg-surface/95" />
+            <div className="pointer-events-auto relative z-10 flex max-w-[92vw] items-center gap-2 rounded-full border border-border bg-surface/95 px-3 py-1.5 shadow-lg backdrop-blur sm:gap-3 sm:px-4 sm:py-2">
+              <Cloud className="size-5 shrink-0 fill-brand-soft text-brand" />
+              <p
                 key={index}
-                className="animate-bubble-pop pointer-events-auto max-w-[92%] rounded-2xl rounded-bl-sm border border-border bg-surface/95 px-4 py-2.5 text-center shadow-lg backdrop-blur"
+                className="animate-bubble-pop max-w-[72vw] text-center text-xs font-semibold leading-snug sm:text-sm"
               >
-                <p className="text-sm font-medium leading-snug">{t(greetingKeys[index])}</p>
-              </div>
-            </div>
-
-            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 sm:inset-x-5 sm:bottom-5">
+                {index === 0 && customerName
+                  ? `${t("chef.hello")} ${customerName}! 👋`
+                  : t(greetingKeys[index])}
+              </p>
               <button
                 type="button"
                 onClick={nextGreeting}
-                className="rounded-lg border border-border bg-surface/90 px-2.5 py-1.5 text-[11px] font-medium text-muted backdrop-blur transition-colors hover:text-foreground"
+                aria-label={t("chef.next")}
+                title={t("chef.next")}
+                className="grid size-7 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface-muted hover:text-foreground"
               >
-                {t("chef.next")}
+                <RefreshCw className="size-3.5" />
               </button>
-              <Link
-                href="/menu"
-                className="rounded-lg bg-brand px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-brand-strong"
-              >
-                {t("chef.order")}
-              </Link>
             </div>
           </div>
-          <p className="mt-2 text-center text-[11px] text-muted">{t("chef.hint")}</p>
         </div>
       </div>
     </section>

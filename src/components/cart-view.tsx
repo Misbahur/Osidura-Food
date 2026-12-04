@@ -2,14 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { formatIDR } from "@/lib/format";
 import { useCart, resolveLines } from "@/lib/store/cart";
 import { useSettings } from "@/lib/store/settings";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useProductMap } from "@/lib/use-products";
 import { useT, useLocalized } from "@/lib/use-t";
+import type { Session } from "@supabase/supabase-js";
 
 type Method = "delivery" | "pickup";
 
@@ -25,10 +27,51 @@ export function CartView() {
   const whatsapp = outlet.whatsapp;
 
   const [name, setName] = useState("");
+  const nameEdited = useRef(false);
+  const authUserId = useRef<string | null>(null);
   const [method, setMethod] = useState<Method>("delivery");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+
+    let active = true;
+    const updateCustomerName = (session: Session | null) => {
+      const user = session && !session.user.is_anonymous ? session.user : null;
+      const nextUserId = user?.id ?? null;
+      const value = user?.user_metadata.full_name;
+      const nextName = typeof value === "string" ? value.trim() : "";
+
+      if (nextUserId !== authUserId.current) {
+        authUserId.current = nextUserId;
+        nameEdited.current = false;
+        setName(nextName);
+      } else if (!nameEdited.current) {
+        setName(nextName);
+      }
+    };
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        console.error("Could not load customer name for the cart.", error);
+        return;
+      }
+      updateCustomerName(data.session);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) updateCustomerName(session);
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
 
   const resolved = useMemo(() => resolveLines(lines, productMap), [lines, productMap]);
   const total = resolved.reduce((sum, l) => sum + l.lineTotal, 0);
@@ -187,7 +230,11 @@ export function CartView() {
               <input
                 id="name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  nameEdited.current = true;
+                  setName(e.target.value);
+                }}
+                autoComplete="name"
                 placeholder={t("cart.form.namePlaceholder")}
                 className="w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand"
               />

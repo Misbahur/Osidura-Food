@@ -1,28 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Clock, MapPin } from "lucide-react";
+import { useMemo } from "react";
 import { Hero } from "@/components/hero";
 import { ProductCard } from "@/components/product-card";
 import { SectionHeading } from "@/components/section-heading";
 import { collections } from "@/lib/data/menu";
-import { dayNames } from "@/lib/format";
 import { useCategories, useProducts } from "@/lib/use-products";
-import { useSettings } from "@/lib/store/settings";
-import { useT, useLocalized, useLocale } from "@/lib/use-t";
+import { useFavorites } from "@/lib/store/favorites";
+import { useT, useLocalized } from "@/lib/use-t";
 
 export default function HomePage() {
   const t = useT();
   const localized = useLocalized();
-  const locale = useLocale();
   const products = useProducts();
   const categories = useCategories();
-  const outlet = useSettings();
+  const likeCounts = useFavorites((state) => state.likeCounts);
 
   const byId = new Map(products.map((p) => [p.id, p]));
   const popular = products.filter((p) => p.available).slice(0, 8);
-  const today = new Date().getDay();
-  const todayHours = outlet.openHours.find((h) => h.day === today);
+  const favorites = useMemo(
+    () =>
+      products
+        .filter((product) => (likeCounts[product.id] ?? 0) > 0)
+        .sort((a, b) => (likeCounts[b.id] ?? 0) - (likeCounts[a.id] ?? 0))
+        .slice(0, 4),
+    [products, likeCounts],
+  );
 
   return (
     <>
@@ -59,6 +63,26 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="container-page py-8 sm:py-10">
+        <SectionHeading
+          title={t("section.favorites")}
+          description={t("section.favoritesDesc")}
+          href="/menu?favorites=1"
+          hrefLabel={t("favorites.viewAll")}
+        />
+        {favorites.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {favorites.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        ) : (
+          <p className="card-surface px-5 py-8 text-center text-sm text-muted">
+            {t("favorites.emptyRanking")}
+          </p>
+        )}
+      </section>
+
       {collections.map((collection) => {
         const items = collection.itemIds
           .map((id) => byId.get(id))
@@ -93,57 +117,6 @@ export default function HomePage() {
           {popular.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
-        </div>
-      </section>
-
-      <section id="about" className="container-page scroll-mt-20 py-12">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="card-surface p-5">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <Clock className="size-4 text-brand" />
-              {t("section.hours")}
-            </h3>
-            <p className="mt-2 text-sm text-muted">
-              {t("common.today")}: {dayNames[today][locale]} ·{" "}
-              <span className="font-semibold text-foreground">
-                {todayHours ? `${todayHours.open}–${todayHours.close}` : "—"}
-              </span>
-            </p>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted">
-              {outlet.openHours.map((h) => (
-                <li key={h.day} className="flex justify-between gap-2">
-                  <span>{dayNames[h.day][locale]}</span>
-                  <span className="tabular-nums">
-                    {h.open}–{h.close}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="card-surface p-5">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <MapPin className="size-4 text-brand" />
-              {t("section.location")}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{outlet.address}</p>
-            <a
-              href={outlet.mapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
-            >
-              Google Maps
-              <ArrowRight className="size-3.5" />
-            </a>
-          </div>
-        </div>
-
-        <div className="card-surface mt-3 p-6">
-          <h2 className="font-display text-xl font-semibold">{t("section.about")}</h2>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-            {t("section.aboutDesc")}
-          </p>
         </div>
       </section>
     </>

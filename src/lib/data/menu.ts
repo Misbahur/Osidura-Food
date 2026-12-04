@@ -179,23 +179,6 @@ export const categories: Category[] = [
 
 export const collections: Collection[] = [
   {
-    "id": "menu-murah",
-    "name": {
-      "id": "Menu Murah",
-      "en": "Budget Menu"
-    },
-    "description": {
-      "id": "Menu enak termuraaaah, cuma di sini!",
-      "en": "Delicious food at the lowest prices, only here!"
-    },
-    "itemIds": [
-      "ba41740b-e796-451f-89e8-1e75b8b38da2",
-      "ffe52487-9cbd-492a-9aaa-c6a75f1970f5",
-      "83f357da-d4cc-4f6b-9962-7aa9534f9aa8",
-      "8e3a4817-6dfd-43ea-b692-21c189e5933e"
-    ]
-  },
-  {
     "id": "top-picks",
     "name": {
       "id": "Resto's Top Picks",

@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Check, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, Heart, Search, SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { ProductCard } from "@/components/product-card";
 import { effectivePrice, type CategoryId } from "@/lib/data/menu";
+import { useFavorites } from "@/lib/store/favorites";
 import { useCategories, useProducts } from "@/lib/use-products";
 import { useT, useLocalized } from "@/lib/use-t";
 
@@ -23,19 +24,23 @@ export function MenuBrowser() {
   const localized = useLocalized();
   const products = useProducts();
   const categories = useCategories();
+  const likedProductIds = useFavorites((state) => state.likedProductIds);
   const searchParams = useSearchParams();
 
   const initialCategory = searchParams.get("category") as CategoryId | null;
+  const initialFavorites = searchParams.get("favorites") === "1";
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<CategoryId | "all">(initialCategory ?? "all");
   const [sort, setSort] = useState<SortKey>("default");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(initialFavorites);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = products.filter((p) => {
       if (category !== "all" && p.category !== category) return false;
       if (onlyAvailable && !p.available) return false;
+      if (favoritesOnly && !likedProductIds.includes(p.id)) return false;
       if (!q) return true;
       return (
         p.name.id.toLowerCase().includes(q) ||
@@ -50,9 +55,13 @@ export function MenuBrowser() {
     if (sort === "name") list = [...list].sort((a, b) => localized(a.name).localeCompare(localized(b.name)));
 
     return list;
-  }, [products, query, category, sort, onlyAvailable, localized]);
+  }, [products, query, category, sort, onlyAvailable, favoritesOnly, likedProductIds, localized]);
 
-  const activeFilters = (category !== "all" ? 1 : 0) + (onlyAvailable ? 1 : 0) + (query ? 1 : 0);
+  const activeFilters =
+    (category !== "all" ? 1 : 0) +
+    (onlyAvailable ? 1 : 0) +
+    (favoritesOnly ? 1 : 0) +
+    (query ? 1 : 0);
 
   return (
     <div className="container-page py-8">
@@ -105,6 +114,20 @@ export function MenuBrowser() {
           </div>
 
           <div className="no-scrollbar -mx-4 flex items-stretch gap-5 overflow-x-auto border-b border-border px-4 md:mx-0 md:px-0">
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((value) => !value)}
+              aria-pressed={favoritesOnly}
+              className={cn(
+                "-mb-px inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 pt-1 text-sm font-medium transition-colors",
+                favoritesOnly
+                  ? "border-brand text-foreground"
+                  : "border-transparent text-muted hover:text-foreground",
+              )}
+            >
+              <Heart className={cn("size-3.5", favoritesOnly && "fill-current text-rose-600")} />
+              {t("favorites.filter")}
+            </button>
             {[{ id: "all" as const, icon: "", name: null }, ...categories].map((c) => {
               const active = category === c.id;
               return (
@@ -166,6 +189,7 @@ export function MenuBrowser() {
                 setQuery("");
                 setCategory("all");
                 setOnlyAvailable(false);
+                setFavoritesOnly(false);
               }}
               className="font-semibold text-brand hover:underline"
             >
@@ -178,7 +202,9 @@ export function MenuBrowser() {
       {filtered.length === 0 ? (
         <div className="card-surface flex flex-col items-center gap-2 px-6 py-16 text-center">
           <Search className="size-6 text-muted" />
-          <p className="text-sm text-muted">{t("menu.empty")}</p>
+          <p className="text-sm text-muted">
+            {favoritesOnly ? t("favorites.empty") : t("menu.empty")}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

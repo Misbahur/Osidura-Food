@@ -6,6 +6,7 @@ export const dict = {
   id: {
     "nav.home": "Beranda",
     "nav.menu": "Menu",
+    "nav.account": "Akun",
     "nav.about": "Tentang",
     "nav.admin": "Admin",
     "nav.cart": "Keranjang",
@@ -20,6 +21,7 @@ export const dict = {
     "hero.reviews": "ulasan",
 
     "chef.greeting": "Halo! Selamat datang di Osidura 👋",
+    "chef.hello": "Halo,",
     "chef.line1": "Mau pesan apa hari ini?",
     "chef.line2": "Tahu waliknya baru matang, lho!",
     "chef.line3": "Cireng pedasnya lagi best seller.",
@@ -31,13 +33,15 @@ export const dict = {
 
     "section.categories": "Kategori",
     "section.categoriesDesc": "Pilih sesuai selera kamu.",
+    "section.favorites": "Menu Favorit",
+    "section.favoritesDesc": "Menu yang paling banyak di-love pelanggan Osidura.",
     "section.collections": "Pilihan Osidura",
     "section.collectionsDesc": "Yang paling dicari pelanggan.",
     "section.popular": "Paling sering dipesan",
     "section.popularDesc": "Menu favorit yang wajib dicoba.",
     "section.about": "Tentang Osidura",
     "section.aboutDesc":
-      "Kami membuat camilan rumahan dengan bahan pilihan, tanpa pengawet, dan digoreng saat dipesan.",
+      "Kami membuat camilan rumahan dengan bahan pilihan, tanpa pengawet, dan Freshly made to order.",
     "section.hours": "Jam Buka",
     "section.location": "Lokasi",
     "section.contact": "Kontak",
@@ -54,6 +58,16 @@ export const dict = {
     "menu.empty": "Menu tidak ditemukan. Coba kata kunci lain.",
     "menu.resultCount": "menu ditemukan",
     "menu.onlyAvailable": "Hanya yang tersedia",
+
+    "favorites.filter": "Favorit",
+    "favorites.viewAll": "Lihat semua",
+    "favorites.add": "Sukai menu",
+    "favorites.remove": "Hapus dari favorit",
+    "favorites.empty": "Kamu belum menyukai menu apa pun.",
+    "favorites.emptyRanking": "Belum ada yang di-love. Jadilah yang pertama menyukai menu!",
+    "favorites.error":
+      "Love menu belum bisa dipakai. Pastikan migration sudah dijalankan dan login anonim Supabase diaktifkan.",
+    "favorites.retry": "Coba lagi",
 
     "product.add": "Tambah",
     "product.added": "Ditambahkan",
@@ -93,6 +107,54 @@ export const dict = {
     "cart.summary": "Ringkasan",
     "cart.continue": "Lanjut pilih menu",
 
+    "account.registerTitle": "Buat akun pelanggan",
+    "account.loginTitle": "Masuk ke akun",
+    "account.profileTitle": "Akun kamu",
+    "account.profileDesc": "Data yang digunakan untuk menyapa kamu.",
+    "account.registerDesc": "Daftar dengan nama, nomor HP, dan password.",
+    "account.loginDesc": "Masuk menggunakan nomor HP dan password.",
+    "account.register": "Daftar",
+    "account.login": "Masuk",
+    "account.name": "Nama",
+    "account.phone": "Nomor HP",
+    "account.emailOptional": "Email kontak (opsional)",
+    "account.password": "Password (minimal 8 karakter)",
+    "account.confirmPassword": "Ulangi password",
+    "account.registerSubmit": "Buat akun",
+    "account.loginSubmit": "Masuk",
+    "account.signOut": "Keluar",
+    "account.working": "Memproses...",
+    "account.phoneInvalid": "Masukkan nomor HP yang valid.",
+    "account.nameRequired": "Nama wajib diisi.",
+    "account.passwordShort": "Password minimal 8 karakter.",
+    "account.passwordMismatch": "Konfirmasi password tidak cocok.",
+    "account.registerFailed": "Pendaftaran gagal. Periksa data atau coba nomor lain.",
+    "account.loginFailed": "Nomor HP atau password tidak cocok.",
+    "account.phoneConfirmationRequired":
+      "Konfirmasi nomor masih aktif di Supabase. Matikan konfirmasi telepon agar daftar tanpa SMS.",
+    "account.registerSuccess": "Akun berhasil dibuat. Sapaan namamu sudah aktif.",
+    "account.loginSuccess": "Berhasil masuk.",
+    "account.logoutSuccess": "Kamu sudah keluar dari akun.",
+    "account.authError": "Permintaan akun gagal. Coba lagi.",
+    "account.supabaseMissing": "Supabase belum dikonfigurasi.",
+    "account.unverifiedPhone": "Nomor HP belum diverifikasi dan hanya terlihat oleh akunmu.",
+    "account.phoneUnverifiedNote":
+      "Tanpa OTP, nomor HP tidak diverifikasi. Email opsional hanya disimpan sebagai kontak, bukan untuk reset password.",
+    "account.recoveryNote":
+      "Jika lupa password, hubungi Osidura untuk bantuan. Nomor HP tidak dapat digunakan untuk reset tanpa OTP.",
+    "account.passwordResetTitle": "Buat password baru",
+    "account.passwordResetDesc":
+      "Admin telah mengatur password sementara. Buat password baru untuk melanjutkan.",
+    "account.newPassword": "Password baru (minimal 8 karakter)",
+    "account.confirmNewPassword": "Ulangi password baru",
+    "account.changePassword": "Simpan password baru",
+    "account.passwordChanged": "Password berhasil diperbarui.",
+    "account.passwordChangedReload":
+      "Password sudah diperbarui. Muat ulang halaman untuk melanjutkan.",
+    "account.passwordChangedRelogin":
+      "Password berhasil diperbarui. Silakan masuk kembali menggunakan password baru.",
+    "account.passwordChangeError": "Gagal memperbarui password. Coba lagi.",
+
     "admin.title": "Dashboard Admin",
     "admin.loginTitle": "Login admin",
     "admin.loginDesc": "Masuk untuk mengelola Osidura Food.",
@@ -115,7 +177,41 @@ export const dict = {
     "admin.tabGeneral": "Umum",
     "admin.tabMenu": "Menu",
     "admin.tabCategories": "Kategori",
+    "admin.tabCustomers": "Pelanggan",
     "admin.tabDiscounts": "Diskon",
+    "admin.customersTitle": "Data pelanggan",
+    "admin.customersDesc":
+      "Cari nama atau nomor HP. Minta email yang bisa diakses langsung dari pelanggan sebelum reset password.",
+    "admin.customerSearch": "Cari nama atau nomor HP",
+    "admin.customersLoading": "Memuat pelanggan...",
+    "admin.customersEmpty": "Pelanggan tidak ditemukan.",
+    "admin.customersLoadError":
+      "Gagal memuat pelanggan. Pastikan migration customer_profiles sudah dijalankan.",
+    "admin.customerRegisteredAt": "Terdaftar",
+    "admin.customerActions": "Tindakan",
+    "admin.customerReset": "Reset password",
+    "admin.customerResetConfirm":
+      "Buat password sementara untuk pelanggan ini? Pastikan email yang dimasukkan memang diberikan pelanggan.",
+    "admin.customerResetError":
+      "Reset gagal. Periksa konfigurasi service-role key dan migration profil pelanggan.",
+    "admin.customerResetSuccess":
+      "Reset berhasil. Salin isi email, lalu kirim secara manual ke pelanggan.",
+    "admin.temporaryPassword": "Password sementara (hanya ditampilkan sekali)",
+    "admin.temporaryPasswordWarning":
+      "Kirim hanya ke email yang diminta langsung dari pelanggan. Password ini tidak dapat ditampilkan kembali; pelanggan wajib menggantinya saat masuk.",
+    "admin.customerEmailRecipient": "Email pelanggan",
+    "admin.customerEmailDesc":
+      "Email ini hanya dipakai untuk menyiapkan draft. Tidak dikirim otomatis atau disimpan ke database.",
+    "admin.customerEmailSubjectLabel": "Subjek",
+    "admin.customerEmailSubject": "Reset password akun Osidura Food",
+    "admin.customerEmailGreeting": "Halo,",
+    "admin.customerEmailBody": "Berikut password sementara untuk akun Osidura Food kamu.",
+    "admin.customerEmailInstructions":
+      "Masuk menggunakan nomor HP dan password sementara ini, lalu segera buat password baru. Demi keamanan, jangan bagikan password ini kepada siapa pun.",
+    "admin.customerCopyEmail": "Salin isi email",
+    "admin.customerEmailCopied": "Isi email disalin. Tempel ke email lalu kirim ke pelanggan.",
+    "admin.customerEmailCopyError": "Gagal menyalin isi email. Silakan salin password secara manual.",
+    "admin.customerCancel": "Batal",
     "admin.logout": "Keluar",
     "admin.saveChanges": "Simpan perubahan",
     "admin.saving": "Menyimpan...",
@@ -226,6 +322,7 @@ export const dict = {
   en: {
     "nav.home": "Home",
     "nav.menu": "Menu",
+    "nav.account": "Account",
     "nav.about": "About",
     "nav.admin": "Admin",
     "nav.cart": "Cart",
@@ -240,6 +337,7 @@ export const dict = {
     "hero.reviews": "reviews",
 
     "chef.greeting": "Hi! Welcome to Osidura 👋",
+    "chef.hello": "Hi,",
     "chef.line1": "What would you like to order today?",
     "chef.line2": "The tahu walik just came out of the fryer!",
     "chef.line3": "Our spicy cireng is the best seller.",
@@ -251,13 +349,15 @@ export const dict = {
 
     "section.categories": "Categories",
     "section.categoriesDesc": "Pick whatever you are craving.",
+    "section.favorites": "Favorite Menu",
+    "section.favoritesDesc": "The most-loved items by Osidura customers.",
     "section.collections": "Osidura Picks",
     "section.collectionsDesc": "What customers look for the most.",
     "section.popular": "Most ordered",
     "section.popularDesc": "Customer favorites you have to try.",
     "section.about": "About Osidura",
     "section.aboutDesc":
-      "We make homemade snacks with selected ingredients, no preservatives, fried fresh to order.",
+      "We make homemade snacks with selected ingredients, no preservatives, fresh to order.",
     "section.hours": "Opening Hours",
     "section.location": "Location",
     "section.contact": "Contact",
@@ -274,6 +374,16 @@ export const dict = {
     "menu.empty": "No menu found. Try another keyword.",
     "menu.resultCount": "items found",
     "menu.onlyAvailable": "Available only",
+
+    "favorites.filter": "Favorites",
+    "favorites.viewAll": "See all",
+    "favorites.add": "Like this menu",
+    "favorites.remove": "Remove from favorites",
+    "favorites.empty": "You haven't liked any menu items yet.",
+    "favorites.emptyRanking": "No likes yet. Be the first to like a menu!",
+    "favorites.error":
+      "Menu likes are unavailable. Make sure the migration has run and Supabase anonymous sign-ins are enabled.",
+    "favorites.retry": "Try again",
 
     "product.add": "Add",
     "product.added": "Added",
@@ -313,6 +423,54 @@ export const dict = {
     "cart.summary": "Summary",
     "cart.continue": "Continue browsing",
 
+    "account.registerTitle": "Create a customer account",
+    "account.loginTitle": "Sign in to your account",
+    "account.profileTitle": "Your account",
+    "account.profileDesc": "The details used to greet you.",
+    "account.registerDesc": "Register with your name, phone number, and password.",
+    "account.loginDesc": "Sign in with your phone number and password.",
+    "account.register": "Register",
+    "account.login": "Sign in",
+    "account.name": "Name",
+    "account.phone": "Phone number",
+    "account.emailOptional": "Contact email (optional)",
+    "account.password": "Password (at least 8 characters)",
+    "account.confirmPassword": "Confirm password",
+    "account.registerSubmit": "Create account",
+    "account.loginSubmit": "Sign in",
+    "account.signOut": "Sign out",
+    "account.working": "Working...",
+    "account.phoneInvalid": "Enter a valid phone number.",
+    "account.nameRequired": "Name is required.",
+    "account.passwordShort": "Password must be at least 8 characters.",
+    "account.passwordMismatch": "Passwords do not match.",
+    "account.registerFailed": "Registration failed. Check your details or try another number.",
+    "account.loginFailed": "Phone number or password is incorrect.",
+    "account.phoneConfirmationRequired":
+      "Phone confirmation is still enabled in Supabase. Disable it to register without SMS.",
+    "account.registerSuccess": "Account created. Your personalized greeting is ready.",
+    "account.loginSuccess": "You are signed in.",
+    "account.logoutSuccess": "You have signed out.",
+    "account.authError": "The account request failed. Please try again.",
+    "account.supabaseMissing": "Supabase is not configured.",
+    "account.unverifiedPhone": "Your phone number is unverified and only visible to your account.",
+    "account.phoneUnverifiedNote":
+      "Without OTP, the phone number is not verified. Optional email is stored as contact information, not for password resets.",
+    "account.recoveryNote":
+      "If you forget your password, contact Osidura for help. Your phone cannot be used for a reset without OTP.",
+    "account.passwordResetTitle": "Create a new password",
+    "account.passwordResetDesc":
+      "An admin has issued a temporary password. Create a new password to continue.",
+    "account.newPassword": "New password (at least 8 characters)",
+    "account.confirmNewPassword": "Confirm new password",
+    "account.changePassword": "Save new password",
+    "account.passwordChanged": "Password updated successfully.",
+    "account.passwordChangedReload":
+      "Your password was updated. Reload this page to continue.",
+    "account.passwordChangedRelogin":
+      "Password updated. Sign in again with your new password.",
+    "account.passwordChangeError": "Could not update your password. Please try again.",
+
     "admin.title": "Admin Dashboard",
     "admin.loginTitle": "Admin login",
     "admin.loginDesc": "Sign in to manage Osidura Food.",
@@ -335,7 +493,41 @@ export const dict = {
     "admin.tabGeneral": "General",
     "admin.tabMenu": "Menu",
     "admin.tabCategories": "Categories",
+    "admin.tabCustomers": "Customers",
     "admin.tabDiscounts": "Discounts",
+    "admin.customersTitle": "Customer accounts",
+    "admin.customersDesc":
+      "Search by name or phone. Ask the customer directly for an email address they can access before resetting a password.",
+    "admin.customerSearch": "Search name or phone",
+    "admin.customersLoading": "Loading customers...",
+    "admin.customersEmpty": "No customers found.",
+    "admin.customersLoadError":
+      "Could not load customers. Make sure the customer_profiles migration has been applied.",
+    "admin.customerRegisteredAt": "Registered",
+    "admin.customerActions": "Actions",
+    "admin.customerReset": "Reset password",
+    "admin.customerResetConfirm":
+      "Create a temporary password for this customer? Make sure the email was provided directly by the customer.",
+    "admin.customerResetError":
+      "Reset failed. Check the service-role key configuration and customer profile migration.",
+    "admin.customerResetSuccess":
+      "Reset complete. Copy the email text, then send it to the customer manually.",
+    "admin.temporaryPassword": "Temporary password (shown only once)",
+    "admin.temporaryPasswordWarning":
+      "Send it only to the email the customer gave you directly. This password cannot be shown again; the customer must change it when signing in.",
+    "admin.customerEmailRecipient": "Customer email",
+    "admin.customerEmailDesc":
+      "This email is only used to prepare a draft. It is not sent automatically or saved to the database.",
+    "admin.customerEmailSubjectLabel": "Subject",
+    "admin.customerEmailSubject": "Osidura Food account password reset",
+    "admin.customerEmailGreeting": "Hello,",
+    "admin.customerEmailBody": "Here is the temporary password for your Osidura Food account.",
+    "admin.customerEmailInstructions":
+      "Sign in with your phone number and this temporary password, then create a new password immediately. For your security, do not share this password.",
+    "admin.customerCopyEmail": "Copy email text",
+    "admin.customerEmailCopied": "Email text copied. Paste it into your email and send it to the customer.",
+    "admin.customerEmailCopyError": "Could not copy the email text. Please copy the password manually.",
+    "admin.customerCancel": "Cancel",
     "admin.logout": "Sign out",
     "admin.saveChanges": "Save changes",
     "admin.saving": "Saving...",
