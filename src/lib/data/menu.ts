@@ -482,7 +482,7 @@ export const products: Product[] = [
       "en": "Cireng filled with spicy shredded chicken. Punchy flavor, satisfying portion."
     },
     "price": 31000,
-    "promoPrice": 19300,
+    "promoPrice": null,
     "image": "/menu/cireng-mini-isi-10-ayam-suwir-pedas.jpg",
     "available": true,
     "tags": [
@@ -511,7 +511,7 @@ export const products: Product[] = [
       "en": "Cireng filled with original shredded chicken. Perfect if you are not into spicy food."
     },
     "price": 31000,
-    "promoPrice": 19300,
+    "promoPrice": null,
     "image": "/menu/cireng-mini-isi-10-ayam-suwir-ori.jpg",
     "available": true,
     "tags": [
@@ -614,7 +614,7 @@ export const products: Product[] = [
       "en": "A Banyuwangi specialty you will keep craving. Savory, crispy, with the signature fish petis sauce."
     },
     "price": 29500,
-    "promoPrice": 20400,
+    "promoPrice": null,
     "image": "/menu/tahu-walik-khas-banyuwangi.jpg",
     "available": true,
     "tags": [
@@ -665,7 +665,7 @@ export const products: Product[] = [
       "en": "Cheap, tasty, addictive. Simple but with a flavor of its own."
     },
     "price": 16500,
-    "promoPrice": 12000,
+    "promoPrice": null,
     "image": "/menu/tahu-kocek-kecil.jpg",
     "available": false,
     "tags": [

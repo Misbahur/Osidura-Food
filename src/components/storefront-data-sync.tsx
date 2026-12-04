@@ -34,10 +34,11 @@ export function StorefrontDataSync() {
     let active = true;
     const load = async () => {
       try {
-        const [productsResult, categoriesResult, settingsResult] = await Promise.all([
+        const [productsResult, categoriesResult, settingsResult, discountsResult] = await Promise.all([
           supabase.from("products").select("*").order("slug"),
           supabase.from("categories").select("*").order("sort_order"),
           supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+          supabase.from("discounts").select("*"),
         ]);
 
         const error = productsResult.error ?? categoriesResult.error ?? settingsResult.error;
@@ -51,7 +52,7 @@ export function StorefrontDataSync() {
           name: row.name,
           description: row.description,
           price: row.price,
-          promoPrice: row.promo_price,
+          promoPrice: null,
           image: row.image,
           available: row.available,
           tags: row.tags,
@@ -63,8 +64,24 @@ export function StorefrontDataSync() {
           icon: row.icon,
           active: row.active,
         }));
+        const discounts = (discountsResult.data ?? []).map((row) => ({
+          id: row.id,
+          scope: row.scope,
+          targetId: row.target_id,
+          discountType: row.discount_type,
+          value: row.value,
+          active: row.active,
+        }));
         if (products.length && categories.length) {
-          useCatalog.getState().setCatalog(products, categories);
+          useCatalog.getState().setCatalog(
+            products,
+            categories,
+            discountsResult.error ? [] : discounts,
+          );
+        }
+        if (discountsResult.error) {
+          console.error("Could not load discount rules from Supabase.", discountsResult.error);
+          useCatalog.getState().setSyncError(discountsResult.error.message);
         }
 
         const settings = settingsResult.data;

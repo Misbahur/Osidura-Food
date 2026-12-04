@@ -43,6 +43,22 @@ create table if not exists public.products (
   tags text[] not null default '{}'
 );
 
+create table if not exists public.discounts (
+  id uuid primary key default gen_random_uuid(),
+  scope text not null check (scope in ('product', 'category', 'all')),
+  target_id text,
+  discount_type text not null check (discount_type in ('percentage', 'amount')),
+  value integer not null check (
+    value > 0 and (discount_type <> 'percentage' or value <= 100)
+  ),
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  check (
+    (scope = 'all' and target_id is null) or
+    (scope in ('product', 'category') and target_id is not null and target_id <> '')
+  )
+);
+
 create table if not exists public.site_settings (
   id integer primary key check (id = 1),
   name text not null,
@@ -58,10 +74,13 @@ create table if not exists public.site_settings (
 
 create index if not exists products_category_id_idx on public.products (category_id);
 create index if not exists products_available_idx on public.products (available);
+create unique index if not exists discounts_scope_target_idx
+  on public.discounts (scope, coalesce(target_id, ''));
 
 alter table public.admin_users enable row level security;
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
+alter table public.discounts enable row level security;
 alter table public.site_settings enable row level security;
 
 drop policy if exists "Public can read categories" on public.categories;
@@ -80,6 +99,14 @@ create policy "Admins can manage products"
   on public.products for all to authenticated
   using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists "Public can read discounts" on public.discounts;
+create policy "Public can read discounts"
+  on public.discounts for select to anon, authenticated using (true);
+drop policy if exists "Admins can manage discounts" on public.discounts;
+create policy "Admins can manage discounts"
+  on public.discounts for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
 drop policy if exists "Public can read site settings" on public.site_settings;
 create policy "Public can read site settings"
   on public.site_settings for select to anon, authenticated using (true);
@@ -93,10 +120,10 @@ create policy "Admins can read their own admin record"
   on public.admin_users for select to authenticated
   using (user_id = auth.uid());
 
-revoke all on public.admin_users, public.categories, public.products, public.site_settings
+revoke all on public.admin_users, public.categories, public.products, public.discounts, public.site_settings
   from public, anon, authenticated;
-grant select on public.categories, public.products, public.site_settings to anon, authenticated;
-grant insert, update, delete on public.categories, public.products, public.site_settings to authenticated;
+grant select on public.categories, public.products, public.discounts, public.site_settings to anon, authenticated;
+grant insert, update, delete on public.categories, public.products, public.discounts, public.site_settings to authenticated;
 grant select on public.admin_users to authenticated;
 
 -- After creating the admin in Supabase Auth, add their UUID and email:

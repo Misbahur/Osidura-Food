@@ -39,9 +39,13 @@ Online menu and ordering website for Osidura Food, built with Next.js, React, Ta
    values ('AUTH_USER_UUID', 'admin@example.com');
    ```
 
-5. Open `/admin` and sign in. The dashboard can edit store settings, products, categories, and promotional prices. Changes are shared with all visitors through Supabase.
+5. Open `/admin` and sign in. The dashboard can edit store settings, products, categories, and discount rules. Changes are shared with all visitors through Supabase.
 
 Row Level Security allows public reads of storefront data and reserves all writes for users registered in `admin_users`.
+
+### Existing Supabase project
+
+After updating an existing project, run `supabase/migrations/20261204_discounts.sql` in the SQL Editor. It creates the discount rules table and clears legacy per-product promo prices. Discounts do not stack: product rules take priority over category rules, which take priority over store-wide rules.
 
 ## Checks
 

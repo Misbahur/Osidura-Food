@@ -22,6 +22,15 @@ type ProductRow = {
   available: boolean;
   tags: string[];
 };
+type DiscountRow = {
+  id: string;
+  scope: "product" | "category" | "all";
+  target_id: string | null;
+  discount_type: "percentage" | "amount";
+  value: number;
+  active: boolean;
+  created_at: string;
+};
 type SiteSettingsRow = {
   id: number;
   name: string;
@@ -57,6 +66,14 @@ export type Database = {
         Row: ProductRow;
         Insert: ProductRow;
         Update: Partial<Omit<ProductRow, "id">>;
+        Relationships: [];
+      };
+      discounts: {
+        Row: DiscountRow;
+        Insert: Omit<DiscountRow, "created_at"> & {
+          created_at?: string;
+        };
+        Update: Partial<Omit<DiscountRow, "id" | "created_at">>;
         Relationships: [];
       };
       site_settings: {

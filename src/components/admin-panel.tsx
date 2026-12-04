@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   BadgePercent,
   Boxes,
-  Check,
   LogOut,
   Plus,
   Settings2,
@@ -15,6 +14,7 @@ import {
 import { cn } from "@/lib/cn";
 import { dayNames, formatIDR } from "@/lib/format";
 import type { Category, Product } from "@/lib/data/menu";
+import type { Discount, DiscountScope, DiscountType } from "@/lib/data/discounts";
 import { useCatalog } from "@/lib/store/catalog";
 import { useSettings, normalizeInstagram, normalizeWhatsapp, type SiteSettings } from "@/lib/store/settings";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -343,109 +343,143 @@ function MenuManager({ onNotice }: { onNotice: NoticeSetter }) {
   const categories = useAllCategories();
   const updateProduct = useCatalog((state) => state.updateProduct);
   const addProduct = useCatalog((state) => state.addProduct);
+  const removeProduct = useCatalog((state) => state.removeProduct);
+  const discounts = useCatalog((state) => state.discounts);
   const [query, setQuery] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, Product>>({});
-  const [savingId, setSavingId] = useState("");
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newNameEn, setNewNameEn] = useState("");
-  const [newCategory, setNewCategory] = useState(categories[0]?.id ?? "");
-  const [newPrice, setNewPrice] = useState("");
-  const [newImage, setNewImage] = useState("/logo.png");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [pending, setPending] = useState(false);
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return products.filter((product) =>
-      !needle ||
-      product.name.id.toLowerCase().includes(needle) ||
-      product.name.en.toLowerCase().includes(needle),
+      (!categoryFilter || product.category === categoryFilter) &&
+      (!needle ||
+        product.name.id.toLowerCase().includes(needle) ||
+        product.name.en.toLowerCase().includes(needle)),
     );
-  }, [products, query]);
+  }, [products, query, categoryFilter]);
 
-  const saveProduct = async (product: Product) => {
+  const openNewProduct = () => {
+    setCreating(true);
+    setEditingProduct({
+      id: "",
+      slug: "",
+      category: categories[0]?.id ?? "",
+      name: { id: "", en: "" },
+      description: { id: "", en: "" },
+      price: 0,
+      promoPrice: null,
+      image: "/logo.png",
+      available: true,
+      tags: [],
+    });
+  };
+
+  const openEditProduct = (product: Product) => {
+    setCreating(false);
+    setEditingProduct({
+      ...product,
+      name: { ...product.name },
+      description: { ...product.description },
+    });
+  };
+
+  const closeEditor = () => {
+    setEditingProduct(null);
+    setCreating(false);
+  };
+
+  const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingProduct) return;
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return onNotice({ text: t("admin.authNotConfigured"), error: true });
-    if (
-      !product.name.id.trim() ||
-      !product.name.en.trim() ||
-      !product.image.trim() ||
-      !Number.isInteger(product.price) ||
-      product.price < 0
-    ) {
-      return onNotice({ text: t("admin.saveError"), error: true });
+    if (!supabase) {
+      onNotice({ text: t("admin.authNotConfigured"), error: true });
+      return;
     }
-    setSavingId(product.id);
+    if (
+      !editingProduct.name.id.trim() ||
+      !editingProduct.image.trim() ||
+      !categories.some((category) => category.id === editingProduct.category) ||
+      !Number.isInteger(editingProduct.price) ||
+      editingProduct.price < 0
+    ) {
+      onNotice({ text: t("admin.saveError"), error: true });
+      return;
+    }
+
+    const id = creating ? crypto.randomUUID() : editingProduct.id;
+    const product: Product = {
+      ...editingProduct,
+      id,
+      slug: creating
+        ? `${categorySlug(editingProduct.name.id) || "menu"}-${id.slice(0, 6)}`
+        : editingProduct.slug,
+      name: {
+        id: editingProduct.name.id.trim(),
+        en: editingProduct.name.en.trim() || editingProduct.name.id.trim(),
+      },
+      image: editingProduct.image.trim(),
+    };
+    setPending(true);
     onNotice(null);
-    const { error } = await supabase
-      .from("products")
-      .update({
+    try {
+      const values = {
+        slug: product.slug,
+        category_id: product.category,
         name: product.name,
         description: product.description,
-        category_id: product.category,
         price: product.price,
         image: product.image,
         available: product.available,
-      })
-      .eq("id", product.id);
-    setSavingId("");
-    if (error) {
+      };
+      const { error } = creating
+        ? await supabase.from("products").insert({
+            id: product.id,
+            ...values,
+            promo_price: null,
+            tags: product.tags,
+          })
+        : await supabase.from("products").update(values).eq("id", product.id);
+      if (error) throw error;
+
+      if (creating) addProduct(product);
+      else updateProduct(product);
+      closeEditor();
+      onNotice({ text: t("admin.saveSuccess"), error: false });
+    } catch (error) {
       console.error("Could not save menu item.", error);
-      return onNotice({ text: t("admin.saveError"), error: true });
+      onNotice({ text: t("admin.saveError"), error: true });
+    } finally {
+      setPending(false);
     }
-    updateProduct(product);
-    setDrafts((state) => {
-      const next = { ...state };
-      delete next[product.id];
-      return next;
-    });
-    onNotice({ text: t("admin.saveSuccess"), error: false });
   };
 
-  const addMenuProduct = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const deleteProduct = async (product: Product) => {
+    if (discounts.some((discount) => discount.scope === "product" && discount.targetId === product.id)) {
+      onNotice({ text: t("admin.productHasDiscount"), error: true });
+      return;
+    }
+    if (!window.confirm(`${t("admin.confirmDeleteProduct")} “${product.name.id}”?`)) return;
     const supabase = getSupabaseBrowserClient();
-    const price = Number(newPrice);
-    if (!supabase || !newName.trim() || !newCategory || !Number.isInteger(price) || price < 0) {
-      onNotice({ text: t("admin.saveError"), error: true });
+    if (!supabase) {
+      onNotice({ text: t("admin.authNotConfigured"), error: true });
       return;
     }
-    setAdding(true);
-    const id = crypto.randomUUID();
-    const slugBase = categorySlug(newName) || "menu";
-    const product: Product = {
-      id,
-      slug: `${slugBase}-${id.slice(0, 6)}`,
-      category: newCategory,
-      name: { id: newName.trim(), en: newNameEn.trim() || newName.trim() },
-      description: { id: "", en: "" },
-      price,
-      promoPrice: null,
-      image: newImage.trim() || "/logo.png",
-      available: true,
-      tags: [],
-    };
-    const { error } = await supabase.from("products").insert({
-      id: product.id,
-      slug: product.slug,
-      category_id: product.category,
-      name: product.name,
-      description: product.description,
-      price: product.price,
-      promo_price: null,
-      image: product.image,
-      available: true,
-      tags: [],
-    });
-    setAdding(false);
-    if (error) {
-      console.error("Could not create menu item.", error);
+    setPending(true);
+    onNotice(null);
+    try {
+      const { error } = await supabase.from("products").delete().eq("id", product.id);
+      if (error) throw error;
+      removeProduct(product.id);
+      onNotice({ text: t("admin.saveSuccess"), error: false });
+    } catch (error) {
+      console.error("Could not delete menu item.", error);
       onNotice({ text: t("admin.saveError"), error: true });
-      return;
+    } finally {
+      setPending(false);
     }
-    addProduct(product);
-    setNewName("");
-    setNewNameEn("");
-    setNewPrice("");
-    onNotice({ text: t("admin.saveSuccess"), error: false });
   };
 
   return (
@@ -454,88 +488,171 @@ function MenuManager({ onNotice }: { onNotice: NoticeSetter }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">{t("admin.productsTitle")}</h2>
-            <p className="mt-1 text-sm text-muted">{products.length} menu</p>
+            <p className="mt-1 text-sm text-muted">{filtered.length} / {products.length} menu</p>
           </div>
-          <label className="flex min-w-48 flex-1 items-center gap-2 sm:max-w-xs">
-            <span className="sr-only">{t("admin.search")}</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("admin.search")}
-              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
-            />
-          </label>
-        </div>
-        <form onSubmit={addMenuProduct} className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-5">
-          <input required value={newName} onChange={(event) => setNewName(event.target.value)} placeholder={t("admin.nameId")} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-brand" />
-          <input value={newNameEn} onChange={(event) => setNewNameEn(event.target.value)} placeholder={t("admin.nameEn")} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-brand" />
-          <select required value={newCategory} onChange={(event) => setNewCategory(event.target.value)} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-brand">
-            {categories.map((category) => <option key={category.id} value={category.id}>{category.name.id}</option>)}
-          </select>
-          <input required type="number" min={0} step={500} value={newPrice} onChange={(event) => setNewPrice(event.target.value)} placeholder={t("admin.price")} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-brand" />
-          <button type="submit" disabled={adding || categories.length === 0} className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-50">
+          <button
+            type="button"
+            onClick={openNewProduct}
+            disabled={categories.length === 0 || pending}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-50"
+          >
             <Plus className="size-4" />
             {t("admin.addProduct")}
           </button>
-          <input value={newImage} onChange={(event) => setNewImage(event.target.value)} placeholder={t("admin.productImage")} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm outline-none focus:border-brand sm:col-span-2 lg:col-span-3" />
-        </form>
+        </div>
+        <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("admin.search")}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+          />
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            aria-label={t("admin.filterCategory")}
+            className="rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-brand"
+          >
+            <option value="">{t("admin.allCategories")}</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>{category.name.id}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {filtered.map((original) => {
-        const product = drafts[original.id] ?? original;
-        const patch = (value: Partial<Product>) =>
-          setDrafts((state) => ({ ...state, [original.id]: { ...product, ...value } }));
-        const patchText = (key: "name" | "description", locale: "id" | "en", value: string) =>
-          patch({ [key]: { ...product[key], [locale]: value } });
+      <div className="card-surface overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left text-sm">
+            <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-3">{t("admin.product")}</th>
+                <th className="px-4 py-3">{t("admin.category")}</th>
+                <th className="px-4 py-3">{t("admin.price")}</th>
+                <th className="px-4 py-3">{t("admin.status")}</th>
+                <th className="px-4 py-3 text-right">{t("admin.actions")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {filtered.map((product) => (
+                <tr key={product.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">{product.name.id}</p>
+                    <p className="mt-0.5 text-xs text-muted">{product.name.en}</p>
+                  </td>
+                  <td className="px-4 py-3 text-muted">
+                    {categories.find((category) => category.id === product.category)?.name.id ?? product.category}
+                  </td>
+                  <td className="px-4 py-3 font-medium tabular-nums">
+                    {product.promoPrice !== null ? (
+                      <div className="flex flex-col items-start">
+                        <span>{formatIDR(product.promoPrice)}</span>
+                        <span className="text-xs font-normal text-muted line-through">{formatIDR(product.price)}</span>
+                      </div>
+                    ) : formatIDR(product.price)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={cn(
+                      "rounded-full px-2 py-1 text-xs font-semibold",
+                      product.available ? "bg-success/10 text-success" : "bg-surface-muted text-muted",
+                    )}>
+                      {product.available ? t("admin.available") : t("product.soldOut")}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditProduct(product)}
+                        disabled={pending}
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50"
+                      >
+                        {t("admin.edit")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deleteProduct(product)}
+                        disabled={pending}
+                        className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft disabled:opacity-50"
+                      >
+                        {t("admin.delete")}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted">
+                    {t("admin.noProducts")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-        return (
-          <article key={product.id} className="card-surface p-4">
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-editor-title"
+            onSubmit={(event) => void saveProduct(event)}
+            className="card-surface max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5"
+          >
+            <h2 id="product-editor-title" className="text-lg font-semibold">
+              {creating ? t("admin.createProductTitle") : t("admin.editProductTitle")}
+            </h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
                 {t("admin.nameId")}
-                <input value={product.name.id} onChange={(event) => patchText("name", "id", event.target.value)} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand" />
+                <input required value={editingProduct.name.id} onChange={(event) => setEditingProduct({ ...editingProduct, name: { ...editingProduct.name, id: event.target.value } })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
                 {t("admin.nameEn")}
-                <input value={product.name.en} onChange={(event) => patchText("name", "en", event.target.value)} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand" />
+                <input value={editingProduct.name.en} onChange={(event) => setEditingProduct({ ...editingProduct, name: { ...editingProduct.name, en: event.target.value } })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold sm:col-span-2">
                 {t("admin.descId")}
-                <textarea rows={2} value={product.description.id} onChange={(event) => patchText("description", "id", event.target.value)} className="resize-y rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand" />
+                <textarea rows={2} value={editingProduct.description.id} onChange={(event) => setEditingProduct({ ...editingProduct, description: { ...editingProduct.description, id: event.target.value } })} className="resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold sm:col-span-2">
                 {t("admin.descEn")}
-                <textarea rows={2} value={product.description.en} onChange={(event) => patchText("description", "en", event.target.value)} className="resize-y rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand" />
+                <textarea rows={2} value={editingProduct.description.en} onChange={(event) => setEditingProduct({ ...editingProduct, description: { ...editingProduct.description, en: event.target.value } })} className="resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
                 {t("admin.price")}
-                <input type="number" min={0} step={500} value={product.price} onChange={(event) => patch({ price: Number(event.target.value) })} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal tabular-nums text-foreground outline-none focus:border-brand" />
+                <input required type="number" min={0} step={500} value={editingProduct.price} onChange={(event) => setEditingProduct({ ...editingProduct, price: Number(event.target.value) })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal tabular-nums outline-none focus:border-brand" />
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
                 {t("admin.category")}
-                <select value={product.category} onChange={(event) => patch({ category: event.target.value })} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand">
+                <select required value={editingProduct.category} onChange={(event) => setEditingProduct({ ...editingProduct, category: event.target.value })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand">
                   {categories.map((category) => <option key={category.id} value={category.id}>{category.name.id}</option>)}
                 </select>
               </label>
-              <label className="flex flex-col gap-1 text-[11px] font-semibold text-muted sm:col-span-2">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold sm:col-span-2">
                 {t("admin.productImage")}
-                <input value={product.image} onChange={(event) => patch({ image: event.target.value })} className="rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal text-foreground outline-none focus:border-brand" />
+                <input required value={editingProduct.image} onChange={(event) => setEditingProduct({ ...editingProduct, image: event.target.value })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand" />
               </label>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <label className="inline-flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={product.available} onChange={(event) => patch({ available: event.target.checked })} className="size-4 accent-[var(--brand)]" />
+              <label className="inline-flex items-center gap-2 text-sm font-medium sm:col-span-2">
+                <input type="checkbox" checked={editingProduct.available} onChange={(event) => setEditingProduct({ ...editingProduct, available: event.target.checked })} className="size-4 accent-[var(--brand)]" />
                 {t("admin.available")}
               </label>
-              <button type="button" onClick={() => void saveProduct(product)} disabled={savingId === product.id} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-strong disabled:opacity-60">
-                <Check className="size-3.5" />
-                {savingId === product.id ? t("admin.saving") : t("admin.saveChanges")}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <button type="button" onClick={closeEditor} disabled={pending} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50">
+                {t("common.close")}
+              </button>
+              <button type="submit" disabled={pending} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-50">
+                {pending ? t("admin.saving") : t("admin.saveChanges")}
               </button>
             </div>
-          </article>
-        );
-      })}
+          </form>
+        </div>
+      )}
     </section>
   );
 }
@@ -544,6 +661,7 @@ function CategoryManager({ onNotice }: { onNotice: NoticeSetter }) {
   const t = useT();
   const categories = useAllCategories();
   const products = useProducts();
+  const discounts = useCatalog((state) => state.discounts);
   const updateCategory = useCatalog((state) => state.updateCategory);
   const addCategory = useCatalog((state) => state.addCategory);
   const removeCategory = useCatalog((state) => state.removeCategory);
@@ -621,6 +739,9 @@ function CategoryManager({ onNotice }: { onNotice: NoticeSetter }) {
     if (products.some((product) => product.category === category.id)) {
       return onNotice({ text: t("admin.categoryUsed"), error: true });
     }
+    if (discounts.some((discount) => discount.scope === "category" && discount.targetId === category.id)) {
+      return onNotice({ text: t("admin.categoryHasDiscount"), error: true });
+    }
     if (!window.confirm(`${t("admin.delete")} “${category.name.id}”?`)) return;
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return onNotice({ text: t("admin.authNotConfigured"), error: true });
@@ -689,73 +810,261 @@ function CategoryManager({ onNotice }: { onNotice: NoticeSetter }) {
 
 function DiscountManager({ onNotice }: { onNotice: NoticeSetter }) {
   const t = useT();
+  const locale = useLocale();
   const products = useProducts();
-  const updateProduct = useCatalog((state) => state.updateProduct);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [savingId, setSavingId] = useState("");
+  const categories = useAllCategories();
+  const discounts = useCatalog((state) => state.discounts);
+  const setDiscounts = useCatalog((state) => state.setDiscounts);
+  const [draft, setDraft] = useState<Discount | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  const saveDiscount = async (product: Product) => {
-    const raw = values[product.id] ?? (product.promoPrice === null ? "" : String(product.promoPrice));
-    const promoPrice = raw.trim() === "" ? null : Number(raw);
-    if (promoPrice !== null && (!Number.isInteger(promoPrice) || promoPrice <= 0 || promoPrice >= product.price)) {
-      return onNotice({ text: t("admin.saveError"), error: true });
-    }
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return onNotice({ text: t("admin.authNotConfigured"), error: true });
-    setSavingId(product.id);
-    const { error } = await supabase
-      .from("products")
-      .update({ promo_price: promoPrice })
-      .eq("id", product.id);
-    setSavingId("");
-    if (error) {
-      console.error("Could not update product promotion.", error);
-      return onNotice({ text: t("admin.saveError"), error: true });
-    }
-    updateProduct({ ...product, promoPrice });
-    setValues((state) => {
-      const next = { ...state };
-      delete next[product.id];
-      return next;
+  const openNewDiscount = () => {
+    setCreating(true);
+    setDraft({
+      id: "",
+      scope: "all",
+      targetId: null,
+      discountType: "percentage",
+      value: 10,
+      active: true,
     });
-    onNotice({ text: t("admin.saveSuccess"), error: false });
+  };
+
+  const closeEditor = () => {
+    setDraft(null);
+    setCreating(false);
+  };
+
+  const setScope = (scope: DiscountScope) => {
+    setDraft((current) => {
+      if (!current) return current;
+      const targetId =
+        scope === "all" ? null : scope === "category" ? categories[0]?.id ?? null : products[0]?.id ?? null;
+      return { ...current, scope, targetId };
+    });
+  };
+
+  const saveDiscount = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!draft) return;
+    const targetId = draft.scope === "all" ? null : draft.targetId;
+    if (
+      !Number.isInteger(draft.value) ||
+      draft.value <= 0 ||
+      (draft.discountType === "percentage" && draft.value > 100) ||
+      (draft.scope !== "all" && !targetId)
+    ) {
+      onNotice({ text: t("admin.saveError"), error: true });
+      return;
+    }
+
+    const alreadyExists = discounts.some((discount) =>
+      discount.id !== draft.id &&
+      discount.scope === draft.scope &&
+      discount.targetId === targetId,
+    );
+    if (alreadyExists) {
+      onNotice({ text: t("admin.discountExists"), error: true });
+      return;
+    }
+
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      onNotice({ text: t("admin.authNotConfigured"), error: true });
+      return;
+    }
+    const saved: Discount = { ...draft, id: creating ? crypto.randomUUID() : draft.id, targetId };
+    setPending(true);
+    onNotice(null);
+    try {
+      const values = {
+        scope: saved.scope,
+        target_id: saved.targetId,
+        discount_type: saved.discountType,
+        value: saved.value,
+        active: saved.active,
+      };
+      const { error } = creating
+        ? await supabase.from("discounts").insert({ id: saved.id, ...values })
+        : await supabase.from("discounts").update(values).eq("id", saved.id);
+      if (error) throw error;
+
+      setDiscounts(
+        creating
+          ? [...discounts, saved]
+          : discounts.map((discount) => discount.id === saved.id ? saved : discount),
+      );
+      closeEditor();
+      onNotice({ text: t("admin.saveSuccess"), error: false });
+    } catch (error) {
+      console.error("Could not save discount rule.", error);
+      onNotice({ text: t("admin.saveError"), error: true });
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const deleteDiscount = async (discount: Discount) => {
+    if (!window.confirm(t("admin.confirmDeleteDiscount"))) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      onNotice({ text: t("admin.authNotConfigured"), error: true });
+      return;
+    }
+    setPending(true);
+    onNotice(null);
+    try {
+      const { error } = await supabase.from("discounts").delete().eq("id", discount.id);
+      if (error) throw error;
+      setDiscounts(discounts.filter((item) => item.id !== discount.id));
+      onNotice({ text: t("admin.saveSuccess"), error: false });
+    } catch (error) {
+      console.error("Could not delete discount rule.", error);
+      onNotice({ text: t("admin.saveError"), error: true });
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const targetName = (discount: Discount) => {
+    if (discount.scope === "all") return t("admin.allProducts");
+    if (discount.scope === "category") {
+      return categories.find((category) => category.id === discount.targetId)?.name[locale] ?? discount.targetId;
+    }
+    return products.find((product) => product.id === discount.targetId)?.name[locale] ?? discount.targetId;
   };
 
   return (
-    <section className="card-surface p-4 sm:p-5">
-      <div className="mb-4">
-        <h2 className="text-base font-semibold">{t("admin.discountsTitle")}</h2>
-        <p className="mt-1 text-sm text-muted">{t("admin.discountsDesc")}</p>
+    <section className="space-y-4">
+      <div className="card-surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">{t("admin.discountsTitle")}</h2>
+            <p className="mt-1 text-sm text-muted">{t("admin.discountsDesc")}</p>
+          </div>
+          <button type="button" onClick={openNewDiscount} disabled={pending} className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-50">
+            <Plus className="size-4" />
+            {t("admin.addDiscount")}
+          </button>
+        </div>
+        <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted">{t("admin.discountPriority")}</p>
       </div>
-      <div className="divide-y divide-border">
-        {products.map((product) => {
-          const value = values[product.id] ?? (product.promoPrice === null ? "" : String(product.promoPrice));
-          return (
-            <div key={product.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
-              <div className="min-w-40 flex-1">
-                <p className="text-sm font-semibold">{product.name.id}</p>
-                <p className="mt-0.5 text-xs text-muted">{formatIDR(product.price)}</p>
-              </div>
-              <label className="flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted">
-                {t("admin.promo")}
-                <input
-                  type="number"
-                  min={1}
-                  max={product.price - 1}
-                  step={500}
-                  value={value}
-                  placeholder={t("admin.noDiscount")}
-                  onChange={(event) => setValues((state) => ({ ...state, [product.id]: event.target.value }))}
-                  className="w-36 rounded-lg border border-border bg-surface px-2.5 py-2 text-sm font-normal tabular-nums text-foreground outline-none focus:border-brand"
-                />
+
+      <div className="card-surface overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="bg-surface-muted text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-3">{t("admin.discountTarget")}</th>
+                <th className="px-4 py-3">{t("admin.discountValue")}</th>
+                <th className="px-4 py-3">{t("admin.status")}</th>
+                <th className="px-4 py-3 text-right">{t("admin.actions")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {discounts.map((discount) => (
+                <tr key={discount.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-semibold">{targetName(discount)}</p>
+                    <p className="mt-0.5 text-xs text-muted">{t(`admin.discountScope.${discount.scope}`)}</p>
+                  </td>
+                  <td className="px-4 py-3 font-medium tabular-nums">
+                    {discount.discountType === "percentage"
+                      ? `${discount.value}%`
+                      : formatIDR(discount.value)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={cn(
+                      "rounded-full px-2 py-1 text-xs font-semibold",
+                      discount.active ? "bg-success/10 text-success" : "bg-surface-muted text-muted",
+                    )}>
+                      {discount.active ? t("admin.active") : t("admin.inactive")}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <button type="button" onClick={() => { setCreating(false); setDraft({ ...discount }); }} disabled={pending} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold hover:bg-surface-muted disabled:opacity-50">
+                        {t("admin.edit")}
+                      </button>
+                      <button type="button" onClick={() => void deleteDiscount(discount)} disabled={pending} className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand-soft disabled:opacity-50">
+                        {t("admin.delete")}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {discounts.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted">
+                    {t("admin.noDiscounts")}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {draft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="discount-editor-title"
+            onSubmit={(event) => void saveDiscount(event)}
+            className="card-surface w-full max-w-lg space-y-4 p-5"
+          >
+            <h2 id="discount-editor-title" className="text-lg font-semibold">
+              {creating ? t("admin.addDiscount") : t("admin.editDiscount")}
+            </h2>
+            <label className="flex flex-col gap-1.5 text-xs font-semibold">
+              {t("admin.discountScopeLabel")}
+              <select value={draft.scope} onChange={(event) => setScope(event.target.value as DiscountScope)} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand">
+                <option value="product">{t("admin.discountScope.product")}</option>
+                <option value="category">{t("admin.discountScope.category")}</option>
+                <option value="all">{t("admin.discountScope.all")}</option>
+              </select>
+            </label>
+            {draft.scope !== "all" && (
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
+                {draft.scope === "product" ? t("admin.product") : t("admin.category")}
+                <select required value={draft.targetId ?? ""} onChange={(event) => setDraft({ ...draft, targetId: event.target.value })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand">
+                  <option value="" disabled>{t("admin.chooseTarget")}</option>
+                  {draft.scope === "product"
+                    ? products.map((product) => <option key={product.id} value={product.id}>{product.name[locale]}</option>)
+                    : categories.map((category) => <option key={category.id} value={category.id}>{category.name[locale]}</option>)}
+                </select>
               </label>
-              <button type="button" onClick={() => void saveDiscount(product)} disabled={savingId === product.id} className="self-end rounded-lg bg-brand px-3 py-2 text-xs font-semibold text-white hover:bg-brand-strong disabled:opacity-60">
-                {savingId === product.id ? t("admin.saving") : t("admin.saveChanges")}
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
+                {t("admin.discountType")}
+                <select value={draft.discountType} onChange={(event) => setDraft({ ...draft, discountType: event.target.value as DiscountType })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal outline-none focus:border-brand">
+                  <option value="percentage">{t("admin.discountType.percentage")}</option>
+                  <option value="amount">{t("admin.discountType.amount")}</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1.5 text-xs font-semibold">
+                {draft.discountType === "percentage" ? t("admin.discountPercent") : t("admin.discountAmount")}
+                <input required type="number" min={1} max={draft.discountType === "percentage" ? 100 : undefined} step={1} value={draft.value} onChange={(event) => setDraft({ ...draft, value: Number(event.target.value) })} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm font-normal tabular-nums outline-none focus:border-brand" />
+              </label>
+            </div>
+            <label className="inline-flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" checked={draft.active} onChange={(event) => setDraft({ ...draft, active: event.target.checked })} className="size-4 accent-[var(--brand)]" />
+              {t("admin.active")}
+            </label>
+            <div className="flex justify-end gap-2 border-t border-border pt-4">
+              <button type="button" onClick={closeEditor} disabled={pending} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-surface-muted disabled:opacity-50">
+                {t("common.close")}
+              </button>
+              <button type="submit" disabled={pending} className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-strong disabled:opacity-50">
+                {pending ? t("admin.saving") : t("admin.saveChanges")}
               </button>
             </div>
-          );
-        })}
-      </div>
+          </form>
+        </div>
+      )}
     </section>
   );
 }
