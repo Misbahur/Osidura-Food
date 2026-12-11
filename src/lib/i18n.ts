@@ -7,7 +7,7 @@ export const dict = {
     "nav.home": "Beranda",
     "nav.menu": "Menu",
     "nav.account": "Akun",
-    "nav.about": "Tentang",
+    "nav.ongkir": "Cek Ongkir",
     "nav.admin": "Admin",
     "nav.cart": "Keranjang",
 
@@ -45,6 +45,29 @@ export const dict = {
     "section.hours": "Jam Buka",
     "section.location": "Lokasi",
     "section.contact": "Kontak",
+
+    "ongkir.title": "Cek Ongkir",
+    "ongkir.subtitle": "Hitung ongkos kirim dari Osidura Food ke alamat kamu.",
+    "ongkir.mapsLabel": "Tautan Lokasi (Google Maps)",
+    "ongkir.mapsPlaceholder": "Tempel tautan Google Maps di sini...",
+    "ongkir.mapsHint": "Salin tautan lokasi dari Google Maps lalu tempel di sini.",
+    "ongkir.pickupRecommendation":
+      "Jarak {km} km masih di bawah 4 km. Kami merekomendasikan mengambil sendiri di toko.",
+    "ongkir.resolveError":
+      "Tidak dapat membuka tautan Google Maps. Pastikan tautan aktif dan coba lagi.",
+    "ongkir.distanceLabel": "Jarak",
+    "ongkir.distanceValue": "{km} km",
+    "ongkir.distanceNote":
+      "Jarak dihitung garis lurus dari pin Maps; jarak rute jalan bisa berbeda.",
+    "ongkir.costLabel": "Estimasi Ongkir",
+    "ongkir.costValue": "{price}",
+    "ongkir.minDistance": "Jarak minimum dihitung dari 4 km.",
+    "ongkir.priceDisclaimer":
+      "Ini hanya harga estimasi. Harga akhir mengikuti tarif penyedia jasa pengiriman.",
+    "ongkir.calculate": "Hitung Ongkir",
+    "ongkir.invalidMaps": "Tautan Google Maps tidak valid. Coba salin tautan dari aplikasi Google Maps.",
+    "ongkir.noLocation": "Tidak dapat menentukan lokasi dari tautan tersebut.",
+    "ongkir.error": "Gagal menghitung ongkir. Coba lagi nanti.",
 
     "menu.title": "Menu Kami",
     "menu.subtitle": "Semua camilan dan minuman Osidura dalam satu tempat.",
@@ -323,7 +346,7 @@ export const dict = {
     "nav.home": "Home",
     "nav.menu": "Menu",
     "nav.account": "Account",
-    "nav.about": "About",
+    "nav.ongkir": "Check Shipping",
     "nav.admin": "Admin",
     "nav.cart": "Cart",
 
@@ -361,6 +384,29 @@ export const dict = {
     "section.hours": "Opening Hours",
     "section.location": "Location",
     "section.contact": "Contact",
+
+    "ongkir.title": "Check Shipping",
+    "ongkir.subtitle": "Calculate shipping cost from Osidura Food to your address.",
+    "ongkir.mapsLabel": "Location Link (Google Maps)",
+    "ongkir.mapsPlaceholder": "Paste Google Maps link here...",
+    "ongkir.mapsHint": "Copy a location link from Google Maps and paste it here.",
+    "ongkir.pickupRecommendation":
+      "The {km} km distance is under 4 km. We recommend picking up your order at the store.",
+    "ongkir.resolveError":
+      "Could not open the Google Maps link. Make sure the link is active and try again.",
+    "ongkir.distanceLabel": "Distance",
+    "ongkir.distanceValue": "{km} km",
+    "ongkir.distanceNote":
+      "Distance is straight-line from the Maps pin; road distance may differ.",
+    "ongkir.costLabel": "Estimated Shipping Cost",
+    "ongkir.costValue": "{price}",
+    "ongkir.minDistance": "Minimum distance is calculated from 4 km.",
+    "ongkir.priceDisclaimer":
+      "This is an estimate. The final price depends on the delivery provider's rates.",
+    "ongkir.calculate": "Calculate Shipping",
+    "ongkir.invalidMaps": "Invalid Google Maps link. Try copying a link from the Google Maps app.",
+    "ongkir.noLocation": "Could not determine location from that link.",
+    "ongkir.error": "Failed to calculate shipping. Try again later.",
 
     "menu.title": "Our Menu",
     "menu.subtitle": "Every Osidura snack and drink in one place.",

@@ -16,7 +16,7 @@ const links = [
   { href: "/", key: "nav.home" },
   { href: "/menu", key: "nav.menu" },
   { href: "/account", key: "nav.account" },
-  { href: "/#about", key: "nav.about" },
+  { href: "/ongkir", key: "nav.ongkir" },
 ] as const;
 
 export function Header() {
@@ -40,7 +40,7 @@ export function Header() {
           <Logo className="h-10 w-20" priority />
         </Link>
 
-        <nav className="ml-6 hidden items-center gap-1 md:flex">
+        <nav className="ml-3 hidden items-center gap-1 md:flex">
           {links.map((link) => {
             const active =
               link.href === "/" ? pathname === "/" : pathname.startsWith(link.href.split("#")[0]);
