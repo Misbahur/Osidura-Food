@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { Hero } from "@/components/hero";
 import { ProductCard } from "@/components/product-card";
 import { SectionHeading } from "@/components/section-heading";
+import { LocalBusinessJsonLd } from "@/components/structured-data";
 import { collections } from "@/lib/data/menu";
 import { useCategories, useProducts } from "@/lib/use-products";
 import { useFavorites } from "@/lib/store/favorites";
@@ -30,6 +31,7 @@ export default function HomePage() {
 
   return (
     <>
+      <LocalBusinessJsonLd />
       <Hero />
 
       <section className="container-page py-12">

@@ -22,18 +22,56 @@ const fraunces = Fraunces({
   axes: ["SOFT", "WONK"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: `${outlet.name} — Camilan khas Banyuwangi di Surabaya`,
     template: `%s · ${outlet.name}`,
   },
   description: outlet.tagline.id,
+  keywords: [
+    "Osidura Food",
+    "camilan khas Banyuwangi",
+    "siomay ayam premium",
+    "tahu walik",
+    "cireng",
+    "makanan ringan Surabaya",
+    "jajanan homemade",
+    "kuliner Banyuwangi di Surabaya",
+  ],
+  authors: [{ name: "Osidura Food", url: siteUrl }],
+  creator: "Osidura Food",
+  publisher: "Osidura Food",
+  robots: { index: true, follow: true },
   openGraph: {
     title: outlet.name,
     description: outlet.tagline.id,
-    images: ["/logo.png"],
+    url: "/",
+    siteName: outlet.name,
+    locale: "id_ID",
     type: "website",
+    images: [
+      {
+        url: "/logo.png",
+        width: 649,
+        height: 330,
+        alt: "Osidura Food logo",
+      },
+      {
+        url: "/cover.jpg",
+        width: 1600,
+        height: 1200,
+        alt: "Osidura Food outlet",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: outlet.name,
+    description: outlet.tagline.id,
+    images: ["/cover.jpg"],
   },
 };
 

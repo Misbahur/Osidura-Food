@@ -12,6 +12,7 @@ import { ProductCard } from "@/components/product-card";
 import { useCart } from "@/lib/store/cart";
 import { useUi } from "@/lib/store/ui";
 import { useT, useLocalized } from "@/lib/use-t";
+import { BreadcrumbJsonLd, ProductJsonLd } from "@/components/structured-data";
 
 interface Props {
   product: Product;
@@ -41,6 +42,31 @@ export function ProductDetail({ product, related }: Props) {
 
   return (
     <div className="container-page py-6">
+      <ProductJsonLd product={product} />
+      <BreadcrumbJsonLd
+        items={[
+          { name: t("nav.home"), url: "/" },
+          { name: t("nav.menu"), url: "/menu" },
+          { name: localized(product.name), url: `/menu/${product.slug}` },
+        ]}
+      />
+      <nav className="mb-4 flex items-center gap-1.5 text-xs text-muted">
+        <Link
+          href="/"
+          className="hover:text-foreground transition-colors"
+        >
+          {t("nav.home")}
+        </Link>
+        <span>/</span>
+        <Link
+          href="/menu"
+          className="hover:text-foreground transition-colors"
+        >
+          {t("nav.menu")}
+        </Link>
+        <span>/</span>
+        <span className="text-foreground">{localized(product.name)}</span>
+      </nav>
       <Link
         href="/menu"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-foreground"
